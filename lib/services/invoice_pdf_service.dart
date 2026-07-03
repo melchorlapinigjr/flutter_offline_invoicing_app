@@ -32,8 +32,10 @@ class InvoicePdfService {
             _buildBillTo(client),
             pw.SizedBox(height: 24),
             _buildLineItemsTable(invoice),
-            pw.SizedBox(height: 16),
-            _buildTotal(invoice),
+            if (invoice.totalDue != 0) ...[
+              pw.SizedBox(height: 16),
+              _buildTotal(invoice),
+            ],
             pw.SizedBox(height: 32),
             _buildPaymentDetails(invoice),
           ],
@@ -46,7 +48,8 @@ class InvoicePdfService {
 
   Future<void> shareInvoice(Invoice invoice, Client client) async {
     final doc = await buildPdf(invoice, client);
-    await Printing.sharePdf(bytes: await doc.save(), filename: '${invoice.invoiceNumber}.pdf');
+    final fileName = await _buildFileName(invoice);
+    await Printing.sharePdf(bytes: await doc.save(), filename: fileName);
   }
 
   /// Saves the invoice PDF to a location the user can browse to outside the
@@ -65,9 +68,17 @@ class InvoicePdfService {
     }
     directory ??= await getApplicationDocumentsDirectory();
 
-    final file = File(p.join(directory.path, '${invoice.invoiceNumber}.pdf'));
+    final fileName = await _buildFileName(invoice);
+    final file = File(p.join(directory.path, fileName));
     await file.writeAsBytes(bytes);
     return file;
+  }
+
+  Future<String> _buildFileName(Invoice invoice) async {
+    final profile = await _businessProfileRepository.get();
+    final businessName = profile.businessName.trim().replaceAll(RegExp(r'[\\/:*?"<>|]'), '_');
+    if (businessName.isEmpty) return '${invoice.invoiceNumber}.pdf';
+    return '$businessName - ${invoice.invoiceNumber}.pdf';
   }
 
   /// Reveals [file] in the platform file browser. Only macOS has a reliable,
@@ -134,22 +145,32 @@ class InvoicePdfService {
   }
 
   pw.Widget _buildLineItemsTable(Invoice invoice) {
+    final showAmounts = invoice.totalDue != 0;
+    final qtyLabel = invoice.isPerHour ? 'Hours' : 'Qty';
+
     return pw.Table(
       border: pw.TableBorder.all(color: PdfColors.grey400),
-      columnWidths: const {
-        0: pw.FlexColumnWidth(5),
-        1: pw.FlexColumnWidth(2),
-        2: pw.FlexColumnWidth(2),
-        3: pw.FlexColumnWidth(2),
-      },
+      columnWidths: showAmounts
+          ? const {
+              0: pw.FlexColumnWidth(5),
+              1: pw.FlexColumnWidth(2),
+              2: pw.FlexColumnWidth(2),
+              3: pw.FlexColumnWidth(2),
+            }
+          : const {
+              0: pw.FlexColumnWidth(5),
+              1: pw.FlexColumnWidth(2),
+            },
       children: [
         pw.TableRow(
           decoration: const pw.BoxDecoration(color: PdfColors.grey200),
           children: [
             _cell('Description', bold: true),
-            _cell(invoice.isPerHour ? 'Hours' : 'Qty', bold: true),
-            _cell('Amount (${invoice.currency})', bold: true),
-            _cell('Total', bold: true),
+            _cell(qtyLabel, bold: true),
+            if (showAmounts) ...[
+              _cell('Amount (${invoice.currency})', bold: true),
+              _cell('Total', bold: true),
+            ],
           ],
         ),
         for (final item in invoice.lineItems)
@@ -157,8 +178,10 @@ class InvoicePdfService {
             children: [
               _cell(item.description),
               _cell(item.qty.toStringAsFixed(item.qty == item.qty.roundToDouble() ? 0 : 2)),
-              _cell(item.amount.toStringAsFixed(2)),
-              _cell(item.total.toStringAsFixed(2)),
+              if (showAmounts) ...[
+                _cell(item.amount.toStringAsFixed(2)),
+                _cell(item.total.toStringAsFixed(2)),
+              ],
             ],
           ),
       ],
