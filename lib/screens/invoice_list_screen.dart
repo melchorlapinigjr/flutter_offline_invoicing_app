@@ -78,6 +78,16 @@ class _InvoiceListScreenState extends State<InvoiceListScreen> {
     );
   }
 
+  Future<void> _duplicate(Invoice invoice) async {
+    final full = await _invoiceRepository.getById(invoice.id!);
+    if (full == null) return;
+    if (!mounted) return;
+    final changed = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(builder: (_) => InvoiceEditScreen(duplicateFrom: full)),
+    );
+    if (changed == true) setState(_refresh);
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -116,15 +126,17 @@ class _InvoiceListScreenState extends State<InvoiceListScreen> {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Text('${invoice.currency} ${invoice.totalDue.toStringAsFixed(2)}'),
-                      PopupMenuButton<_PdfAction>(
-                        icon: const Icon(Icons.picture_as_pdf_outlined),
+                      PopupMenuButton<_RowAction>(
+                        icon: const Icon(Icons.more_vert),
                         onSelected: (action) => switch (action) {
-                          _PdfAction.share => _sharePdf(invoice, client),
-                          _PdfAction.download => _downloadPdf(invoice, client),
+                          _RowAction.share => _sharePdf(invoice, client),
+                          _RowAction.download => _downloadPdf(invoice, client),
+                          _RowAction.duplicate => _duplicate(invoice),
                         },
                         itemBuilder: (context) => const [
-                          PopupMenuItem(value: _PdfAction.share, child: Text('Share')),
-                          PopupMenuItem(value: _PdfAction.download, child: Text('Download')),
+                          PopupMenuItem(value: _RowAction.share, child: Text('Share PDF')),
+                          PopupMenuItem(value: _RowAction.download, child: Text('Download PDF')),
+                          PopupMenuItem(value: _RowAction.duplicate, child: Text('Duplicate')),
                         ],
                       ),
                     ],
@@ -152,4 +164,4 @@ class _InvoiceListData {
   final Map<int?, Client> clientsById;
 }
 
-enum _PdfAction { share, download }
+enum _RowAction { share, download, duplicate }

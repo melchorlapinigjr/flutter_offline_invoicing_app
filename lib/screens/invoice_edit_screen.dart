@@ -32,9 +32,14 @@ class _LineItemFormRow {
 }
 
 class InvoiceEditScreen extends StatefulWidget {
-  const InvoiceEditScreen({super.key, this.invoice});
+  const InvoiceEditScreen({super.key, this.invoice, this.duplicateFrom});
 
   final Invoice? invoice;
+
+  /// When set (and [invoice] is null), pre-fills a new invoice with this
+  /// invoice's client, line items, and settings, but a fresh invoice number
+  /// and today's date instead of the original's.
+  final Invoice? duplicateFrom;
 
   @override
   State<InvoiceEditScreen> createState() => _InvoiceEditScreenState();
@@ -79,6 +84,15 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen> {
       _selectedClientId = invoice.clientId;
       _isPerHour = invoice.isPerHour;
       for (final item in invoice.lineItems) {
+        _lineItems.add(_LineItemFormRow(description: item.description, qty: item.qty, amount: item.amount));
+      }
+    } else if (widget.duplicateFrom != null) {
+      final source = widget.duplicateFrom!;
+      _invoiceNumber = await _businessProfileRepository.reserveNextInvoiceNumber();
+      _paymentTermsController.text = source.paymentTermsDays.toString();
+      _selectedClientId = source.clientId;
+      _isPerHour = source.isPerHour;
+      for (final item in source.lineItems) {
         _lineItems.add(_LineItemFormRow(description: item.description, qty: item.qty, amount: item.amount));
       }
     } else {
