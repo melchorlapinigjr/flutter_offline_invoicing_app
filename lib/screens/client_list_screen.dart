@@ -76,6 +76,7 @@ class _ClientListScreenState extends State<ClientListScreen> {
         },
       ),
       floatingActionButton: FloatingActionButton(
+        heroTag: 'client_list_fab',
         onPressed: () => _openEditor(),
         child: const Icon(Icons.add),
       ),

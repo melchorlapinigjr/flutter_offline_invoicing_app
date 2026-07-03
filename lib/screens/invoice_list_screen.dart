@@ -62,6 +62,22 @@ class _InvoiceListScreenState extends State<InvoiceListScreen> {
     await InvoicePdfService().shareInvoice(full, client);
   }
 
+  Future<void> _downloadPdf(Invoice invoice, Client? client) async {
+    final full = await _invoiceRepository.getById(invoice.id!);
+    if (full == null || client == null) return;
+    final pdfService = InvoicePdfService();
+    final file = await pdfService.savePdf(full, client);
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text('Saved to ${file.path}'),
+        action: pdfService.canOpenContainingFolder
+            ? SnackBarAction(label: 'Open Folder', onPressed: () => pdfService.openContainingFolder(file))
+            : null,
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -100,9 +116,16 @@ class _InvoiceListScreenState extends State<InvoiceListScreen> {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Text('${invoice.currency} ${invoice.totalDue.toStringAsFixed(2)}'),
-                      IconButton(
+                      PopupMenuButton<_PdfAction>(
                         icon: const Icon(Icons.picture_as_pdf_outlined),
-                        onPressed: () => _sharePdf(invoice, client),
+                        onSelected: (action) => switch (action) {
+                          _PdfAction.share => _sharePdf(invoice, client),
+                          _PdfAction.download => _downloadPdf(invoice, client),
+                        },
+                        itemBuilder: (context) => const [
+                          PopupMenuItem(value: _PdfAction.share, child: Text('Share')),
+                          PopupMenuItem(value: _PdfAction.download, child: Text('Download')),
+                        ],
                       ),
                     ],
                   ),
@@ -114,6 +137,7 @@ class _InvoiceListScreenState extends State<InvoiceListScreen> {
         },
       ),
       floatingActionButton: FloatingActionButton(
+        heroTag: 'invoice_list_fab',
         onPressed: () => _openEditor(),
         child: const Icon(Icons.add),
       ),
@@ -127,3 +151,5 @@ class _InvoiceListData {
   final List<Invoice> invoices;
   final Map<int?, Client> clientsById;
 }
+
+enum _PdfAction { share, download }

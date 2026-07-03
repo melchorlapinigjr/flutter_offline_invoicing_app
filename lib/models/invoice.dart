@@ -7,6 +7,7 @@ class Invoice {
   final int paymentTermsDays;
   final int clientId;
   final String currency;
+  final bool isPerHour;
 
   // Payment details snapshot, captured from BusinessProfile at creation time
   // so later edits to the profile don't retroactively change issued invoices.
@@ -25,6 +26,7 @@ class Invoice {
     required this.paymentTermsDays,
     required this.clientId,
     required this.currency,
+    this.isPerHour = false,
     this.bankName = '',
     this.accountName = '',
     this.bsbSwift = '',
@@ -43,6 +45,7 @@ class Invoice {
     int? paymentTermsDays,
     int? clientId,
     String? currency,
+    bool? isPerHour,
     String? bankName,
     String? accountName,
     String? bsbSwift,
@@ -57,6 +60,7 @@ class Invoice {
       paymentTermsDays: paymentTermsDays ?? this.paymentTermsDays,
       clientId: clientId ?? this.clientId,
       currency: currency ?? this.currency,
+      isPerHour: isPerHour ?? this.isPerHour,
       bankName: bankName ?? this.bankName,
       accountName: accountName ?? this.accountName,
       bsbSwift: bsbSwift ?? this.bsbSwift,
@@ -74,6 +78,7 @@ class Invoice {
       'payment_terms_days': paymentTermsDays,
       'client_id': clientId,
       'currency': currency,
+      'is_per_hour': isPerHour ? 1 : 0,
       'bank_name': bankName,
       'account_name': accountName,
       'bsb_swift': bsbSwift,
@@ -91,6 +96,7 @@ class Invoice {
       paymentTermsDays: map['payment_terms_days'] as int? ?? 14,
       clientId: map['client_id'] as int,
       currency: map['currency'] as String? ?? 'USD',
+      isPerHour: (map['is_per_hour'] as int? ?? 0) == 1,
       bankName: map['bank_name'] as String? ?? '',
       accountName: map['account_name'] as String? ?? '',
       bsbSwift: map['bsb_swift'] as String? ?? '',

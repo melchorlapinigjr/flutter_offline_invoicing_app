@@ -55,6 +55,7 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen> {
   DateTime _invoiceDate = DateTime.now();
   late final TextEditingController _paymentTermsController;
   int? _selectedClientId;
+  bool _isPerHour = false;
   final List<_LineItemFormRow> _lineItems = [];
 
   bool get _isEditing => widget.invoice != null;
@@ -76,6 +77,7 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen> {
       _invoiceDate = invoice.invoiceDate;
       _paymentTermsController.text = invoice.paymentTermsDays.toString();
       _selectedClientId = invoice.clientId;
+      _isPerHour = invoice.isPerHour;
       for (final item in invoice.lineItems) {
         _lineItems.add(_LineItemFormRow(description: item.description, qty: item.qty, amount: item.amount));
       }
@@ -155,6 +157,7 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen> {
       bsbSwift: profile.bsbSwift,
       accountNumber: profile.accountNumber,
       wisePaypal: profile.wisePaypal,
+      isPerHour: _isPerHour,
       lineItems: lineItems,
     );
 
@@ -228,7 +231,15 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen> {
                 IconButton(onPressed: _addClient, icon: const Icon(Icons.person_add)),
               ],
             ),
-            const SizedBox(height: 24),
+            const SizedBox(height: 8),
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              title: const Text('Bill by hour'),
+              subtitle: Text(_isPerHour ? 'Line items are billed in hours' : 'Line items are billed by quantity'),
+              value: _isPerHour,
+              onChanged: (value) => setState(() => _isPerHour = value),
+            ),
+            const SizedBox(height: 16),
             Text('Invoice Details', style: Theme.of(context).textTheme.titleMedium),
             const SizedBox(height: 8),
             ..._lineItems.asMap().entries.map((entry) => _buildLineItemRow(entry.key, entry.value)),
@@ -275,7 +286,7 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen> {
             child: TextFormField(
               controller: row.qtyController,
               keyboardType: TextInputType.number,
-              decoration: const InputDecoration(labelText: 'Qty', border: OutlineInputBorder()),
+              decoration: InputDecoration(labelText: _isPerHour ? 'Hours' : 'Qty', border: const OutlineInputBorder()),
               onChanged: (_) => setState(() {}),
             ),
           ),

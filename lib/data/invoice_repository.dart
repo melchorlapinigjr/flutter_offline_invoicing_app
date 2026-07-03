@@ -37,6 +37,7 @@ class InvoiceRepository {
         paymentTermsDays: invoice.paymentTermsDays,
         clientId: invoice.clientId,
         currency: invoice.currency,
+        isPerHour: invoice.isPerHour,
         bankName: invoice.bankName,
         accountName: invoice.accountName,
         bsbSwift: invoice.bsbSwift,

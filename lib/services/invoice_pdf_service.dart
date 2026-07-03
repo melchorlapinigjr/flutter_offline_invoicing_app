@@ -1,4 +1,8 @@
+import 'dart:io';
+
 import 'package:intl/intl.dart';
+import 'package:path/path.dart' as p;
+import 'package:path_provider/path_provider.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
@@ -43,6 +47,38 @@ class InvoicePdfService {
   Future<void> shareInvoice(Invoice invoice, Client client) async {
     final doc = await buildPdf(invoice, client);
     await Printing.sharePdf(bytes: await doc.save(), filename: '${invoice.invoiceNumber}.pdf');
+  }
+
+  /// Saves the invoice PDF to a location the user can browse to outside the
+  /// share sheet: the real Downloads folder on macOS, or an app-accessible
+  /// external folder on Android (public Downloads needs MediaStore/extra
+  /// permissions, out of scope for this offline-only app).
+  Future<File> savePdf(Invoice invoice, Client client) async {
+    final doc = await buildPdf(invoice, client);
+    final bytes = await doc.save();
+
+    Directory? directory;
+    if (Platform.isMacOS) {
+      directory = await getDownloadsDirectory();
+    } else if (Platform.isAndroid) {
+      directory = await getExternalStorageDirectory();
+    }
+    directory ??= await getApplicationDocumentsDirectory();
+
+    final file = File(p.join(directory.path, '${invoice.invoiceNumber}.pdf'));
+    await file.writeAsBytes(bytes);
+    return file;
+  }
+
+  /// Reveals [file] in the platform file browser. Only macOS has a reliable,
+  /// dependency-free way to do this (`open -R`); Android has no equivalent
+  /// without extra plugins/permissions, so callers should check
+  /// [canOpenContainingFolder] before offering this action.
+  bool get canOpenContainingFolder => Platform.isMacOS;
+
+  Future<void> openContainingFolder(File file) async {
+    if (!Platform.isMacOS) return;
+    await Process.run('open', ['-R', file.path]);
   }
 
   Future<void> printInvoice(Invoice invoice, Client client) async {
@@ -111,7 +147,7 @@ class InvoicePdfService {
           decoration: const pw.BoxDecoration(color: PdfColors.grey200),
           children: [
             _cell('Description', bold: true),
-            _cell('Qty', bold: true),
+            _cell(invoice.isPerHour ? 'Hours' : 'Qty', bold: true),
             _cell('Amount (${invoice.currency})', bold: true),
             _cell('Total', bold: true),
           ],

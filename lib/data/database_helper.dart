@@ -1,25 +1,43 @@
+import 'dart:io';
+
 import 'package:path/path.dart';
-import 'package:sqflite/sqflite.dart';
+import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 class DatabaseHelper {
   DatabaseHelper._internal();
   static final DatabaseHelper instance = DatabaseHelper._internal();
 
   Database? _db;
+  Future<Database>? _initializing;
 
   Future<Database> get database async {
-    _db ??= await _initDatabase();
+    if (_db != null) return _db!;
+    _initializing ??= _initDatabase();
+    _db = await _initializing;
     return _db!;
   }
 
   Future<Database> _initDatabase() async {
+    // sqflite has no native macOS implementation, so route it through the
+    // FFI (sqlite3) backend there; Android uses the default plugin backend.
+    if (Platform.isMacOS) {
+      sqfliteFfiInit();
+      databaseFactory = databaseFactoryFfi;
+    }
     final dbPath = await getDatabasesPath();
     final path = join(dbPath, 'offline_invoicing.db');
     return openDatabase(
       path,
-      version: 1,
+      version: 2,
       onCreate: _onCreate,
+      onUpgrade: _onUpgrade,
     );
+  }
+
+  Future<void> _onUpgrade(Database db, int oldVersion, int newVersion) async {
+    if (oldVersion < 2) {
+      await db.execute('ALTER TABLE invoices ADD COLUMN is_per_hour INTEGER NOT NULL DEFAULT 0');
+    }
   }
 
   Future<void> _onCreate(Database db, int version) async {
@@ -61,6 +79,7 @@ class DatabaseHelper {
         payment_terms_days INTEGER NOT NULL DEFAULT 14,
         client_id INTEGER NOT NULL,
         currency TEXT NOT NULL DEFAULT 'USD',
+        is_per_hour INTEGER NOT NULL DEFAULT 0,
         bank_name TEXT NOT NULL DEFAULT '',
         account_name TEXT NOT NULL DEFAULT '',
         bsb_swift TEXT NOT NULL DEFAULT '',
