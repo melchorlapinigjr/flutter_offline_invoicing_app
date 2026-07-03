@@ -300,7 +300,10 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen> {
             child: TextFormField(
               controller: row.qtyController,
               keyboardType: TextInputType.number,
-              decoration: InputDecoration(labelText: _isPerHour ? 'Hours' : 'Qty', border: const OutlineInputBorder()),
+              decoration: InputDecoration(
+                labelText: _isPerHour ? 'Hours' : 'Qty / Hours',
+                border: const OutlineInputBorder(),
+              ),
               onChanged: (_) => setState(() {}),
             ),
           ),

@@ -146,7 +146,7 @@ class InvoicePdfService {
 
   pw.Widget _buildLineItemsTable(Invoice invoice) {
     final showAmounts = invoice.totalDue != 0;
-    final qtyLabel = invoice.isPerHour ? 'Hours' : 'Qty';
+    final qtyLabel = invoice.isPerHour ? 'Hours' : 'Qty / Hours';
 
     return pw.Table(
       border: pw.TableBorder.all(color: PdfColors.grey400),
