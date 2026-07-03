@@ -103,45 +103,102 @@ class _InvoiceListScreenState extends State<InvoiceListScreen> {
             return const Center(child: Text('No invoices yet. Tap + to create one.'));
           }
           return ListView.builder(
+            padding: const EdgeInsets.fromLTRB(12, 12, 12, 88),
             itemCount: data.invoices.length,
             itemBuilder: (context, index) {
               final invoice = data.invoices[index];
               final client = data.clientsById[invoice.clientId];
+              final isOverdue = invoice.dueDate.isBefore(DateTime.now());
+              final colorScheme = Theme.of(context).colorScheme;
+              final accentColor = isOverdue ? colorScheme.error : colorScheme.primary;
+
               return Dismissible(
                 key: ValueKey(invoice.id),
                 direction: DismissDirection.endToStart,
                 background: Container(
-                  color: Theme.of(context).colorScheme.error,
+                  margin: const EdgeInsets.only(bottom: 12),
+                  decoration: BoxDecoration(
+                    color: colorScheme.error,
+                    borderRadius: BorderRadius.circular(12),
+                  ),
                   alignment: Alignment.centerRight,
                   padding: const EdgeInsets.symmetric(horizontal: 20),
-                  child: const Icon(Icons.delete, color: Colors.white),
+                  child: Icon(Icons.delete, color: colorScheme.onError),
                 ),
                 onDismissed: (_) => _delete(invoice),
-                child: ListTile(
-                  title: Text('${invoice.invoiceNumber} — ${client?.name ?? 'Unknown client'}'),
-                  subtitle: Text(
-                    '${_dateFormat.format(invoice.invoiceDate)} · Due ${_dateFormat.format(invoice.dueDate)}',
-                  ),
-                  trailing: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text('${invoice.currency} ${invoice.totalDue.toStringAsFixed(2)}'),
-                      PopupMenuButton<_RowAction>(
-                        icon: const Icon(Icons.more_vert),
-                        onSelected: (action) => switch (action) {
-                          _RowAction.share => _sharePdf(invoice, client),
-                          _RowAction.download => _downloadPdf(invoice, client),
-                          _RowAction.duplicate => _duplicate(invoice),
-                        },
-                        itemBuilder: (context) => const [
-                          PopupMenuItem(value: _RowAction.share, child: Text('Share PDF')),
-                          PopupMenuItem(value: _RowAction.download, child: Text('Download PDF')),
-                          PopupMenuItem(value: _RowAction.duplicate, child: Text('Duplicate')),
+                child: Card(
+                  margin: const EdgeInsets.only(bottom: 12),
+                  elevation: 0,
+                  color: colorScheme.surfaceContainerHigh,
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                  clipBehavior: Clip.antiAlias,
+                  child: InkWell(
+                    onTap: () => _openEditor(invoice),
+                    child: IntrinsicHeight(
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Container(width: 6, color: accentColor),
+                          Expanded(
+                            child: Padding(
+                              padding: const EdgeInsets.fromLTRB(16, 14, 8, 14),
+                              child: Row(
+                                children: [
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          invoice.invoiceNumber,
+                                          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+                                        ),
+                                        const SizedBox(height: 2),
+                                        Text(
+                                          client?.name ?? 'Unknown client',
+                                          style: TextStyle(color: colorScheme.onSurfaceVariant),
+                                        ),
+                                        const SizedBox(height: 6),
+                                        Text(
+                                          '${_dateFormat.format(invoice.invoiceDate)} · Due ${_dateFormat.format(invoice.dueDate)}',
+                                          style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                                                color: isOverdue ? colorScheme.error : colorScheme.onSurfaceVariant,
+                                                fontWeight: isOverdue ? FontWeight.bold : FontWeight.normal,
+                                              ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                  Column(
+                                    crossAxisAlignment: CrossAxisAlignment.end,
+                                    mainAxisAlignment: MainAxisAlignment.center,
+                                    children: [
+                                      Text(
+                                        '${invoice.currency} ${invoice.totalDue.toStringAsFixed(2)}',
+                                        style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+                                      ),
+                                      PopupMenuButton<_RowAction>(
+                                        icon: const Icon(Icons.more_vert),
+                                        onSelected: (action) => switch (action) {
+                                          _RowAction.share => _sharePdf(invoice, client),
+                                          _RowAction.download => _downloadPdf(invoice, client),
+                                          _RowAction.duplicate => _duplicate(invoice),
+                                        },
+                                        itemBuilder: (context) => const [
+                                          PopupMenuItem(value: _RowAction.share, child: Text('Share PDF')),
+                                          PopupMenuItem(value: _RowAction.download, child: Text('Download PDF')),
+                                          PopupMenuItem(value: _RowAction.duplicate, child: Text('Duplicate')),
+                                        ],
+                                      ),
+                                    ],
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
                         ],
                       ),
-                    ],
+                    ),
                   ),
-                  onTap: () => _openEditor(invoice),
                 ),
               );
             },
