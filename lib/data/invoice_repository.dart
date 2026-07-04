@@ -68,4 +68,14 @@ class InvoiceRepository {
     final db = await DatabaseHelper.instance.database;
     await db.delete('invoices', where: 'id = ?', whereArgs: [id]);
   }
+
+  Future<bool> isInvoiceNumberTaken(String invoiceNumber, {int? excludingId}) async {
+    final db = await DatabaseHelper.instance.database;
+    final rows = await db.query(
+      'invoices',
+      where: excludingId == null ? 'invoice_number = ?' : 'invoice_number = ? AND id != ?',
+      whereArgs: excludingId == null ? [invoiceNumber] : [invoiceNumber, excludingId],
+    );
+    return rows.isNotEmpty;
+  }
 }

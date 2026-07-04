@@ -56,7 +56,7 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen> {
   BusinessProfile? _profile;
   List<Client> _clients = [];
 
-  String? _invoiceNumber;
+  late final TextEditingController _invoiceNumberController;
   DateTime _invoiceDate = DateTime.now();
   late final TextEditingController _paymentTermsController;
   int? _selectedClientId;
@@ -69,6 +69,7 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen> {
   void initState() {
     super.initState();
     _paymentTermsController = TextEditingController();
+    _invoiceNumberController = TextEditingController();
     _load();
   }
 
@@ -78,7 +79,7 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen> {
 
     if (widget.invoice != null) {
       final invoice = widget.invoice!;
-      _invoiceNumber = invoice.invoiceNumber;
+      _invoiceNumberController.text = invoice.invoiceNumber;
       _invoiceDate = invoice.invoiceDate;
       _paymentTermsController.text = invoice.paymentTermsDays.toString();
       _selectedClientId = invoice.clientId;
@@ -88,7 +89,7 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen> {
       }
     } else if (widget.duplicateFrom != null) {
       final source = widget.duplicateFrom!;
-      _invoiceNumber = await _businessProfileRepository.reserveNextInvoiceNumber();
+      _invoiceNumberController.text = await _businessProfileRepository.reserveNextInvoiceNumber();
       _paymentTermsController.text = source.paymentTermsDays.toString();
       _selectedClientId = source.clientId;
       _isPerHour = source.isPerHour;
@@ -96,7 +97,7 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen> {
         _lineItems.add(_LineItemFormRow(description: item.description, qty: item.qty, amount: item.amount));
       }
     } else {
-      _invoiceNumber = await _businessProfileRepository.reserveNextInvoiceNumber();
+      _invoiceNumberController.text = await _businessProfileRepository.reserveNextInvoiceNumber();
       _paymentTermsController.text = profile.paymentTermsDays.toString();
       _lineItems.add(_LineItemFormRow());
     }
@@ -153,6 +154,19 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen> {
       );
       return;
     }
+    final invoiceNumber = _invoiceNumberController.text.trim();
+    final numberTaken = await _invoiceRepository.isInvoiceNumberTaken(
+      invoiceNumber,
+      excludingId: widget.invoice?.id,
+    );
+    if (numberTaken) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Invoice number "$invoiceNumber" is already in use')),
+        );
+      }
+      return;
+    }
     final profile = _profile!;
     final lineItems = _lineItems
         .where((row) => row.descriptionController.text.trim().isNotEmpty)
@@ -161,7 +175,7 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen> {
 
     final invoice = Invoice(
       id: widget.invoice?.id,
-      invoiceNumber: _invoiceNumber!,
+      invoiceNumber: invoiceNumber,
       invoiceDate: _invoiceDate,
       paymentTermsDays: _paymentTermsDays,
       clientId: _selectedClientId!,
@@ -186,6 +200,7 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen> {
   @override
   void dispose() {
     _paymentTermsController.dispose();
+    _invoiceNumberController.dispose();
     for (final row in _lineItems) {
       row.dispose();
     }
@@ -204,11 +219,12 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen> {
         child: ListView(
           padding: const EdgeInsets.all(16),
           children: [
-            ListTile(
-              contentPadding: EdgeInsets.zero,
-              title: const Text('Invoice Number'),
-              subtitle: Text(_invoiceNumber ?? ''),
+            TextFormField(
+              controller: _invoiceNumberController,
+              decoration: const InputDecoration(labelText: 'Invoice Number', border: OutlineInputBorder()),
+              validator: (value) => (value == null || value.trim().isEmpty) ? 'Required' : null,
             ),
+            const SizedBox(height: 16),
             ListTile(
               contentPadding: EdgeInsets.zero,
               title: const Text('Invoice Date'),

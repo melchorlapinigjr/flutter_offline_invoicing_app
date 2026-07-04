@@ -14,7 +14,7 @@ class InvoicingApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'Offline Invoicing',
+      title: 'BillCraft',
       theme: ThemeData(colorScheme: ColorScheme.fromSeed(seedColor: Colors.indigo)),
       home: const HomeScreen(),
     );
