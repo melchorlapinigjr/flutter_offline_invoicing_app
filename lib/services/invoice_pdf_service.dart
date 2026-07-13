@@ -135,6 +135,7 @@ class InvoicePdfService {
       crossAxisAlignment: pw.CrossAxisAlignment.start,
       children: [
         pw.Text('Bill To', style: pw.TextStyle(fontWeight: pw.FontWeight.bold)),
+        pw.Text(client.ceoName),
         pw.Text(client.name),
         if (client.companyName.isNotEmpty) pw.Text(client.companyName),
         if (client.address.isNotEmpty) pw.Text(client.address),
@@ -147,20 +148,14 @@ class InvoicePdfService {
   pw.Widget _buildLineItemsTable(Invoice invoice) {
     final showAmounts = invoice.totalDue != 0;
     final qtyLabel = invoice.isPerHour ? 'Hours' : 'Qty / Hours';
+    final columnCount = 1 + 1 + (showAmounts ? 2 : 0);
 
     return pw.Table(
       border: pw.TableBorder.all(color: PdfColors.grey400),
-      columnWidths: showAmounts
-          ? const {
-              0: pw.FlexColumnWidth(5),
-              1: pw.FlexColumnWidth(2),
-              2: pw.FlexColumnWidth(2),
-              3: pw.FlexColumnWidth(2),
-            }
-          : const {
-              0: pw.FlexColumnWidth(5),
-              1: pw.FlexColumnWidth(2),
-            },
+      columnWidths: {
+        for (var i = 0; i < columnCount; i++) i: const pw.FlexColumnWidth(2),
+        0: const pw.FlexColumnWidth(5),
+      },
       children: [
         pw.TableRow(
           decoration: const pw.BoxDecoration(color: PdfColors.grey200),
@@ -180,7 +175,7 @@ class InvoicePdfService {
               _cell(item.qty.toStringAsFixed(item.qty == item.qty.roundToDouble() ? 0 : 2)),
               if (showAmounts) ...[
                 _cell(item.amount.toStringAsFixed(2)),
-                _cell(item.total.toStringAsFixed(2)),
+                _cell((invoice.isPerHour ? item.total : item.amount).toStringAsFixed(2)),
               ],
             ],
           ),

@@ -28,7 +28,7 @@ class DatabaseHelper {
     final path = join(dbPath, 'offline_invoicing.db');
     return openDatabase(
       path,
-      version: 2,
+      version: 4,
       onCreate: _onCreate,
       onUpgrade: _onUpgrade,
     );
@@ -37,6 +37,19 @@ class DatabaseHelper {
   Future<void> _onUpgrade(Database db, int oldVersion, int newVersion) async {
     if (oldVersion < 2) {
       await db.execute('ALTER TABLE invoices ADD COLUMN is_per_hour INTEGER NOT NULL DEFAULT 0');
+    }
+    if (oldVersion < 3) {
+      await db.execute("ALTER TABLE clients ADD COLUMN ceo_name TEXT NOT NULL DEFAULT ''");
+    }
+    if (oldVersion < 4) {
+      await db.execute('''
+        CREATE TABLE reminder_settings (
+          id INTEGER PRIMARY KEY,
+          frequency TEXT NOT NULL DEFAULT 'none',
+          date_time TEXT NOT NULL DEFAULT '2000-01-01T09:00:00.000'
+        )
+      ''');
+      await db.insert('reminder_settings', {'id': 1});
     }
   }
 
@@ -65,6 +78,7 @@ class DatabaseHelper {
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         name TEXT NOT NULL,
         company_name TEXT NOT NULL DEFAULT '',
+        ceo_name TEXT NOT NULL DEFAULT '',
         address TEXT NOT NULL DEFAULT '',
         city_state TEXT NOT NULL DEFAULT '',
         country TEXT NOT NULL DEFAULT ''
@@ -101,6 +115,15 @@ class DatabaseHelper {
       )
     ''');
 
+    await db.execute('''
+      CREATE TABLE reminder_settings (
+        id INTEGER PRIMARY KEY,
+        frequency TEXT NOT NULL DEFAULT 'none',
+        date_time TEXT NOT NULL DEFAULT '2000-01-01T09:00:00.000'
+      )
+    ''');
+
     await db.insert('business_profile', {'id': 1});
+    await db.insert('reminder_settings', {'id': 1});
   }
 }

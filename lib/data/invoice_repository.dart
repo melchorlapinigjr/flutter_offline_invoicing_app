@@ -5,8 +5,18 @@ import 'database_helper.dart';
 class InvoiceRepository {
   Future<List<Invoice>> getAll() async {
     final db = await DatabaseHelper.instance.database;
-    final rows = await db.query('invoices', orderBy: 'invoice_date DESC');
-    return rows.map((row) => Invoice.fromMap(row)).toList();
+    final invoiceRows = await db.query('invoices', orderBy: 'invoice_date DESC');
+    final lineItemRows = await db.query('line_items');
+
+    final lineItemsByInvoiceId = <int, List<LineItem>>{};
+    for (final row in lineItemRows) {
+      final item = LineItem.fromMap(row);
+      lineItemsByInvoiceId.putIfAbsent(item.invoiceId!, () => []).add(item);
+    }
+
+    return invoiceRows
+        .map((row) => Invoice.fromMap(row, lineItems: lineItemsByInvoiceId[row['id'] as int] ?? const []))
+        .toList();
   }
 
   Future<Invoice?> getById(int id) async {

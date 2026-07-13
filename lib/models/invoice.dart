@@ -37,7 +37,9 @@ class Invoice {
 
   DateTime get dueDate => invoiceDate.add(Duration(days: paymentTermsDays));
 
-  double get totalDue => lineItems.fold(0, (sum, item) => sum + item.total);
+  // When not billing by hour, the amount field is the line's total directly
+  // (qty is informational only and doesn't factor into the total).
+  double get totalDue => lineItems.fold(0, (sum, item) => sum + (isPerHour ? item.total : item.amount));
 
   Invoice copyWith({
     String? invoiceNumber,

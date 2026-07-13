@@ -3,8 +3,12 @@ import 'package:flutter/material.dart';
 import 'screens/business_profile_screen.dart';
 import 'screens/client_list_screen.dart';
 import 'screens/invoice_list_screen.dart';
+import 'services/notification_service.dart';
 
-void main() {
+void main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await NotificationService.instance.init();
+  await NotificationService.instance.rescheduleFromSaved();
   runApp(const InvoicingApp());
 }
 

@@ -18,6 +18,7 @@ class _ClientEditScreenState extends State<ClientEditScreen> {
 
   late final _nameController = TextEditingController(text: widget.client?.name ?? '');
   late final _companyController = TextEditingController(text: widget.client?.companyName ?? '');
+  late final _ceoController = TextEditingController(text: widget.client?.ceoName ?? '');
   late final _addressController = TextEditingController(text: widget.client?.address ?? '');
   late final _cityStateController = TextEditingController(text: widget.client?.cityState ?? '');
   late final _countryController = TextEditingController(text: widget.client?.country ?? '');
@@ -30,6 +31,7 @@ class _ClientEditScreenState extends State<ClientEditScreen> {
       id: widget.client?.id,
       name: _nameController.text.trim(),
       companyName: _companyController.text.trim(),
+      ceoName: _ceoController.text.trim(),
       address: _addressController.text.trim(),
       cityState: _cityStateController.text.trim(),
       country: _countryController.text.trim(),
@@ -46,6 +48,7 @@ class _ClientEditScreenState extends State<ClientEditScreen> {
   void dispose() {
     _nameController.dispose();
     _companyController.dispose();
+    _ceoController.dispose();
     _addressController.dispose();
     _cityStateController.dispose();
     _countryController.dispose();
@@ -70,6 +73,11 @@ class _ClientEditScreenState extends State<ClientEditScreen> {
             TextFormField(
               controller: _companyController,
               decoration: const InputDecoration(labelText: 'Company Name', border: OutlineInputBorder()),
+            ),
+            const SizedBox(height: 12),
+            TextFormField(
+              controller: _ceoController,
+              decoration: const InputDecoration(labelText: 'CEO Name', border: OutlineInputBorder()),
             ),
             const SizedBox(height: 12),
             TextFormField(

@@ -19,6 +19,7 @@ class _InvoiceListScreenState extends State<InvoiceListScreen> {
   final _invoiceRepository = InvoiceRepository();
   final _clientRepository = ClientRepository();
   final _dateFormat = DateFormat('dd MMM yyyy');
+  final _amountFormat = NumberFormat('#,##0.00');
 
   late Future<_InvoiceListData> _dataFuture;
 
@@ -173,7 +174,7 @@ class _InvoiceListScreenState extends State<InvoiceListScreen> {
                                     mainAxisAlignment: MainAxisAlignment.center,
                                     children: [
                                       Text(
-                                        '${invoice.currency} ${invoice.totalDue.toStringAsFixed(2)}',
+                                        '${invoice.currency} ${_amountFormat.format(invoice.totalDue)}',
                                         style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
                                       ),
                                       PopupMenuButton<_RowAction>(

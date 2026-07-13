@@ -11,17 +11,19 @@ import '../models/line_item.dart';
 import 'client_edit_screen.dart';
 
 class _LineItemFormRow {
+  static final _amountFormat = NumberFormat('#,##0.00');
+
   _LineItemFormRow({String description = '', double qty = 1, double amount = 0})
       : descriptionController = TextEditingController(text: description),
         qtyController = TextEditingController(text: qty == 0 ? '' : qty.toString()),
-        amountController = TextEditingController(text: amount == 0 ? '' : amount.toString());
+        amountController = TextEditingController(text: amount == 0 ? '' : _amountFormat.format(amount));
 
   final TextEditingController descriptionController;
   final TextEditingController qtyController;
   final TextEditingController amountController;
 
-  double get qty => double.tryParse(qtyController.text.trim()) ?? 0;
-  double get amount => double.tryParse(amountController.text.trim()) ?? 0;
+  double get qty => double.tryParse(qtyController.text.trim().replaceAll(',', '')) ?? 0;
+  double get amount => double.tryParse(amountController.text.trim().replaceAll(',', '')) ?? 0;
   double get total => qty * amount;
 
   void dispose() {
@@ -51,6 +53,7 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen> {
   final _invoiceRepository = InvoiceRepository();
   final _formKey = GlobalKey<FormState>();
   final _dateFormat = DateFormat('dd MMMM yyyy');
+  final _amountFormat = NumberFormat('#,##0.00');
 
   bool _loading = true;
   BusinessProfile? _profile;
@@ -113,7 +116,9 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen> {
 
   DateTime get _dueDate => _invoiceDate.add(Duration(days: _paymentTermsDays));
 
-  double get _totalDue => _lineItems.fold(0, (sum, item) => sum + item.total);
+  double _lineTotal(_LineItemFormRow row) => _isPerHour ? row.total : row.amount;
+
+  double get _totalDue => _lineItems.fold(0, (sum, item) => sum + _lineTotal(item));
 
   Future<void> _pickDate() async {
     final picked = await showDatePicker(
@@ -170,7 +175,11 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen> {
     final profile = _profile!;
     final lineItems = _lineItems
         .where((row) => row.descriptionController.text.trim().isNotEmpty)
-        .map((row) => LineItem(description: row.descriptionController.text.trim(), qty: row.qty, amount: row.amount))
+        .map((row) => LineItem(
+              description: row.descriptionController.text.trim(),
+              qty: row.qty,
+              amount: row.amount,
+            ))
         .toList();
 
     final invoice = Invoice(
@@ -234,7 +243,7 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen> {
             ),
             TextFormField(
               controller: _paymentTermsController,
-              keyboardType: TextInputType.number,
+              keyboardType: const TextInputType.numberWithOptions(),
               decoration: const InputDecoration(labelText: 'Payment Terms (days)', border: OutlineInputBorder()),
               onChanged: (_) => setState(() {}),
               validator: (value) => (value == null || value.trim().isEmpty) ? 'Required' : null,
@@ -284,7 +293,7 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen> {
               children: [
                 const Text('Total Due', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
                 Text(
-                  '${_profile!.currency} ${_totalDue.toStringAsFixed(2)}',
+                  '${_profile!.currency} ${_amountFormat.format(_totalDue)}',
                   style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
                 ),
               ],
@@ -315,7 +324,7 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen> {
             flex: 2,
             child: TextFormField(
               controller: row.qtyController,
-              keyboardType: TextInputType.number,
+              keyboardType: const TextInputType.numberWithOptions(decimal: true),
               decoration: InputDecoration(
                 labelText: _isPerHour ? 'Hours' : 'Qty / Hours',
                 border: const OutlineInputBorder(),
@@ -328,8 +337,11 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen> {
             flex: 3,
             child: TextFormField(
               controller: row.amountController,
-              keyboardType: TextInputType.number,
-              decoration: InputDecoration(labelText: 'Amount (${_profile!.currency})', border: const OutlineInputBorder()),
+              keyboardType: const TextInputType.numberWithOptions(decimal: true),
+              decoration: InputDecoration(
+                labelText: _isPerHour ? 'Amount (${_profile!.currency})' : 'Invoice Amount (${_profile!.currency})',
+                border: const OutlineInputBorder(),
+              ),
               onChanged: (_) => setState(() {}),
             ),
           ),
