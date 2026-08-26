@@ -48,6 +48,7 @@ class InvoiceRepository {
         clientId: invoice.clientId,
         currency: invoice.currency,
         isPerHour: invoice.isPerHour,
+        isPaid: invoice.isPaid,
         bankName: invoice.bankName,
         accountName: invoice.accountName,
         bsbSwift: invoice.bsbSwift,
@@ -72,6 +73,16 @@ class InvoiceRepository {
         });
       }
     });
+  }
+
+  Future<void> setPaid(int id, bool isPaid) async {
+    final db = await DatabaseHelper.instance.database;
+    await db.update(
+      'invoices',
+      {'is_paid': isPaid ? 1 : 0},
+      where: 'id = ?',
+      whereArgs: [id],
+    );
   }
 
   Future<void> delete(int id) async {

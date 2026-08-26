@@ -28,7 +28,7 @@ class DatabaseHelper {
     final path = join(dbPath, 'offline_invoicing.db');
     return openDatabase(
       path,
-      version: 4,
+      version: 5,
       onCreate: _onCreate,
       onUpgrade: _onUpgrade,
     );
@@ -51,6 +51,18 @@ class DatabaseHelper {
       ''');
       await db.insert('reminder_settings', {'id': 1});
     }
+    if (oldVersion < 5) {
+      // Guard against a partially-migrated database where the column was already
+      // added but the schema version wasn't advanced.
+      if (!await _columnExists(db, 'invoices', 'is_paid')) {
+        await db.execute('ALTER TABLE invoices ADD COLUMN is_paid INTEGER NOT NULL DEFAULT 0');
+      }
+    }
+  }
+
+  Future<bool> _columnExists(Database db, String table, String column) async {
+    final columns = await db.rawQuery('PRAGMA table_info($table)');
+    return columns.any((row) => row['name'] == column);
   }
 
   Future<void> _onCreate(Database db, int version) async {
@@ -94,6 +106,7 @@ class DatabaseHelper {
         client_id INTEGER NOT NULL,
         currency TEXT NOT NULL DEFAULT 'USD',
         is_per_hour INTEGER NOT NULL DEFAULT 0,
+        is_paid INTEGER NOT NULL DEFAULT 0,
         bank_name TEXT NOT NULL DEFAULT '',
         account_name TEXT NOT NULL DEFAULT '',
         bsb_swift TEXT NOT NULL DEFAULT '',

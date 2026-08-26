@@ -195,6 +195,7 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen> {
       accountNumber: profile.accountNumber,
       wisePaypal: profile.wisePaypal,
       isPerHour: _isPerHour,
+      isPaid: widget.invoice?.isPaid ?? false,
       lineItems: lineItems,
     );
 

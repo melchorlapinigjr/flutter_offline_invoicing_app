@@ -57,6 +57,11 @@ class _InvoiceListScreenState extends State<InvoiceListScreen> {
     setState(_refresh);
   }
 
+  Future<void> _togglePaid(Invoice invoice, bool isPaid) async {
+    await _invoiceRepository.setPaid(invoice.id!, isPaid);
+    setState(_refresh);
+  }
+
   Future<void> _sharePdf(Invoice invoice, Client? client) async {
     final full = await _invoiceRepository.getById(invoice.id!);
     if (full == null || client == null) return;
@@ -89,6 +94,52 @@ class _InvoiceListScreenState extends State<InvoiceListScreen> {
     if (changed == true) setState(_refresh);
   }
 
+  /// A labeled, tappable status pill that shows whether the invoice is paid
+  /// and lets the user flip that state.
+  Widget _buildPaymentStatus(Invoice invoice, bool isPaid) {
+    const paidColor = Colors.green;
+    final colorScheme = Theme.of(context).colorScheme;
+    final label = isPaid ? 'Paid' : 'Mark as paid';
+    final foreground = isPaid ? paidColor : colorScheme.onSurfaceVariant;
+    final background = isPaid ? paidColor.withValues(alpha: 0.12) : Colors.transparent;
+    final borderColor = isPaid ? paidColor.withValues(alpha: 0.5) : colorScheme.outline;
+
+    return Tooltip(
+      message: isPaid ? 'Paid — tap to mark as unpaid' : 'Tap to mark this invoice as paid',
+      child: InkWell(
+        borderRadius: BorderRadius.circular(20),
+        onTap: () => _togglePaid(invoice, !isPaid),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+          decoration: BoxDecoration(
+            color: background,
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(color: borderColor),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                isPaid ? Icons.check_circle : Icons.radio_button_unchecked,
+                size: 16,
+                color: foreground,
+              ),
+              const SizedBox(width: 6),
+              Text(
+                label,
+                style: TextStyle(
+                  color: foreground,
+                  fontWeight: FontWeight.w600,
+                  fontSize: 12.5,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -109,9 +160,12 @@ class _InvoiceListScreenState extends State<InvoiceListScreen> {
             itemBuilder: (context, index) {
               final invoice = data.invoices[index];
               final client = data.clientsById[invoice.clientId];
-              final isOverdue = invoice.dueDate.isBefore(DateTime.now());
+              final isPaid = invoice.isPaid;
+              final isOverdue = !isPaid && invoice.dueDate.isBefore(DateTime.now());
               final colorScheme = Theme.of(context).colorScheme;
-              final accentColor = isOverdue ? colorScheme.error : colorScheme.primary;
+              final accentColor = isPaid
+                  ? Colors.green
+                  : (isOverdue ? colorScheme.error : colorScheme.primary);
 
               return Dismissible(
                 key: ValueKey(invoice.id),
@@ -166,6 +220,8 @@ class _InvoiceListScreenState extends State<InvoiceListScreen> {
                                                 fontWeight: isOverdue ? FontWeight.bold : FontWeight.normal,
                                               ),
                                         ),
+                                        const SizedBox(height: 10),
+                                        _buildPaymentStatus(invoice, isPaid),
                                       ],
                                     ),
                                   ),
