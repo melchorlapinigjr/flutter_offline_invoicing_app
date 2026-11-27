@@ -92,7 +92,7 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen> {
       }
     } else if (widget.duplicateFrom != null) {
       final source = widget.duplicateFrom!;
-      _invoiceNumberController.text = await _businessProfileRepository.reserveNextInvoiceNumber();
+      _invoiceNumberController.text = _incrementInvoiceNumber(source.invoiceNumber);
       _paymentTermsController.text = source.paymentTermsDays.toString();
       _selectedClientId = source.clientId;
       _isPerHour = source.isPerHour;
@@ -110,6 +110,18 @@ class _InvoiceEditScreenState extends State<InvoiceEditScreen> {
       _clients = clients;
       _loading = false;
     });
+  }
+
+  /// Returns [invoiceNumber] with its trailing numeric portion incremented by one,
+  /// preserving any prefix and zero-padding (e.g. "INV-0007" -> "INV-0008").
+  String _incrementInvoiceNumber(String invoiceNumber) {
+    final match = RegExp(r'(\d+)(\D*)$').firstMatch(invoiceNumber);
+    if (match == null) return invoiceNumber;
+    final digits = match.group(1)!;
+    final suffix = match.group(2)!;
+    final prefix = invoiceNumber.substring(0, match.start);
+    final next = (int.parse(digits) + 1).toString().padLeft(digits.length, '0');
+    return '$prefix$next$suffix';
   }
 
   int get _paymentTermsDays => int.tryParse(_paymentTermsController.text.trim()) ?? 14;

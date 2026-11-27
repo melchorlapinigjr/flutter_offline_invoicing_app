@@ -1,5 +1,18 @@
 import 'line_item.dart';
 
+/// Payment state derived from [Invoice.isPaid] and [Invoice.dueDate].
+enum InvoiceStatus { paid, overdue, outstanding }
+
+extension InvoiceStatusX on Invoice {
+  /// The current payment status. Pass [now] to keep computations deterministic
+  /// (e.g. so a single list render classifies every invoice against one instant).
+  InvoiceStatus status([DateTime? now]) {
+    if (isPaid) return InvoiceStatus.paid;
+    final reference = now ?? DateTime.now();
+    return dueDate.isBefore(reference) ? InvoiceStatus.overdue : InvoiceStatus.outstanding;
+  }
+}
+
 class Invoice {
   final int? id;
   final String invoiceNumber;

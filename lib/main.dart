@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'screens/business_profile_screen.dart';
 import 'screens/client_list_screen.dart';
 import 'screens/invoice_list_screen.dart';
+import 'screens/report_screen.dart';
 import 'services/notification_service.dart';
 
 void main() async {
@@ -37,6 +38,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
   static const _screens = [
     InvoiceListScreen(),
+    ReportScreen(),
     ClientListScreen(),
     BusinessProfileScreen(),
   ];
@@ -50,6 +52,7 @@ class _HomeScreenState extends State<HomeScreen> {
         onDestinationSelected: (value) => setState(() => _index = value),
         destinations: const [
           NavigationDestination(icon: Icon(Icons.receipt_long), label: 'Invoices'),
+          NavigationDestination(icon: Icon(Icons.bar_chart), label: 'Reports'),
           NavigationDestination(icon: Icon(Icons.people), label: 'Clients'),
           NavigationDestination(icon: Icon(Icons.business), label: 'Profile'),
         ],
